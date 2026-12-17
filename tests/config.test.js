@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const test = require("node:test");
 const vm = require("node:vm");
 const path = require("node:path");
-const read = (file) => fs.readFileSync(path.join(__dirname, "..", "clash", file), "utf8");
+const read = (file) => fs.readFileSync(path.join(__dirname, "..", "tools", "clash", file), "utf8");
 const source = read("01-link.js");
 const pac = vm.runInNewContext(read("openai.pac") + "\nFindProxyForURL");
 const run = (config, script = source) => JSON.parse(JSON.stringify(

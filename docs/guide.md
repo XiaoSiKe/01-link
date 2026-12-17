@@ -2,12 +2,22 @@
 
 [返回首页](../README.md) · [听写排查](voice.md) · [实测与限制](evidence.md)
 
+## 先选使用方式
+
+日常使用请[下载 Mac 应用](https://github.com/XiaoSiKe/01-link/releases/latest/download/01-Link-macOS.zip)。打开后自动检测。只有点「一键修复」并确认后才会申请修改网络设置。系统可能要求管理员授权。取消授权不会强行写入。
+
+桌面版只修改当前 Wi-Fi 网络服务的自动代理地址和开关。它不会编辑 Clash 订阅、开启 TUN 或安装下面的 TLS 扩展。使用其他 PAC、手动 HTTP / HTTPS / SOCKS 代理或自动代理发现时会停止。已有本项目相同设置时不会重复写入。
+
+还原记录保存在当前用户的 `~/Library/Application Support/01-Link/undo.json`。撤销前核对 Wi-Fi 服务及原先写入的两项值，避免覆盖后续手工更改。如果应用无法启动，打开「系统设置 → 网络 → Wi-Fi → 详细信息 → 代理」，核对自动代理配置。只有确认该地址由本应用设置且原本没有自动代理时才关闭并清除该地址。其他情况请按先前备份恢复。
+
+下文面向使用[源码](https://github.com/XiaoSiKe/01-link/archive/refs/heads/main.zip)手工排查的用户。命令从源码根目录运行，需要 Python 3.9+。不要在应用下载包里找脚本。
+
 ## 建立对照
 
 1. 先完成校园网认证。用浏览器检查校内站点和一个国内公网网站，再查看 [OpenAI 服务状态](https://status.openai.com/)。
 2. 记下当前订阅、代理组选择、规则模式、TUN 状态和混合端口。把现有扩展与系统代理设置备份到**仓库之外**。学校或单位管理的设置不要覆盖。
 3. 使用自己已有的订阅和节点。若自动组频繁切换、UDP 路径不稳，可暂时固定同一出口的 TCP 节点做对照。固定后节点故障不会自动换线。不要同时换出口、换 DNS、改 PAC，否则很难判断哪一步有用。
-4. 确认 Clash Verge Rev 使用服务模式、规则模式和 TUN。运行 `python3 -B link.py check`。每次只改一处，重新建立连接再测。
+4. 确认 Clash Verge Rev 使用服务模式、规则模式和 TUN。运行 `python3 -B tools/link.py check`。每次只改一处，重新建立连接再测。
 
 检查依赖当前用户的 Clash Verge Rev 服务套接字。它只读查询内核配置、DNS 和连接表，以本机源端口、目标域名、协议和入口核对请求。不同客户端或自定义套接字可能无法匹配。若显示「内核未唯一匹配」，请核对版本和服务状态，不要因此打开公网控制端口。
 
@@ -16,7 +26,7 @@
 适合福大域名误走代理，或域名访问正常、真实 IPv6 目标却在握手时断开的情况。先确认订阅提供方支持按域名连接，内核可用 GeoIP 数据。参阅 [Clash Verge Rev 扩展指南](https://www.clashverge.dev/guide/extend.html) 和 [Mihomo 域名嗅探说明](https://wiki.metacubex.one/config/sniff/)。
 
 1. 在「订阅」中右键**当前卡片**，进入这张卡的「扩展脚本」。先保存原文。不要改远程订阅或全局脚本。
-2. 如果原脚本为空或是默认的 `return config`，粘贴 [01-link.js](../clash/01-link.js) 全文。终端可用 `pbcopy < clash/01-link.js` 复制。
+2. 如果原脚本为空或是默认的 `return config`，粘贴 [01-link.js](../tools/clash/01-link.js) 全文。终端可用 `pbcopy < tools/clash/01-link.js` 复制。
 3. 如果已有自定义脚本，只复制 `apply01Link` 函数，保留原有 `main`。把原函数最后的 `return config;` 改为 `return apply01Link(config);`。有多处分支返回时逐一核对，不能放两个 `main`。
 4. 按下表决定是否改参数。保存、重新加载当前卡片，检查原代理组、选中线路及 TUN。用新连接运行检查。出现配置报错立即还原原脚本。
 
@@ -34,11 +44,11 @@
 PAC 是系统按网址选择代理的脚本。仅在本机代理路径可用、应用支持系统代理且当前网络服务允许自定义时考虑。若已有 PAC、全局代理或代理守卫，先处理冲突，避免反复覆盖。
 
 1. 打开「系统设置 → 网络 → Wi-Fi → 详细信息 → 代理」。在本地记录原开关和原地址，勿贴到 Issue。
-2. 在项目目录运行 `python3 -B link.py pac --copy`。脚本读取当前混合端口并将生成的地址复制到剪贴板，不写系统设置。如需离线生成，可指定实际端口，例如 `python3 -B link.py pac --port 7897 --copy`。
+2. 在项目目录运行 `python3 -B tools/link.py pac --copy`。脚本读取当前混合端口并将生成的地址复制到剪贴板，不写系统设置。如需离线生成，可指定实际端口，例如 `python3 -B tools/link.py pac --port 7897 --copy`。
 3. 在「自动代理配置」粘贴完整的 `data:` 地址，按系统提示保存。若系统不支持这种地址，请保留原设置。不要把脚本上传到公共 PAC 服务。
-4. 运行 `python3 -B link.py check`。预期显示「系统 PAC 与本项目一致」。这只验证配置内容，不能说明每个应用都使用了 PAC。端口变化后需重新生成。
+4. 运行 `python3 -B tools/link.py check`。预期显示「系统 PAC 与本项目一致」。这只验证配置内容，不能说明每个应用都使用了 PAC。端口变化后需重新生成。
 
-[脚本原文](../clash/openai.pac)只匹配指定域名和子域名，其他域名返回 DIRECT。匹配的域名在本机代理不可用时也允许 DIRECT 回退。此时 TUN 仍可能接管连接。**如果不允许任何直连回退，请不要应用这份 PAC。** 此设置属于网络服务，不会按 FZU 的 Wi-Fi 名称自动开关。
+[脚本原文](../tools/clash/openai.pac)只匹配指定域名和子域名，其他域名返回 DIRECT。匹配的域名在本机代理不可用时也允许 DIRECT 回退。此时 TUN 仍可能接管连接。**如果不允许任何直连回退，请不要应用这份 PAC。** 此设置属于网络服务，不会按 FZU 的 Wi-Fi 名称自动开关。
 
 ## 回退
 
