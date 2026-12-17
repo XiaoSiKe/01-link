@@ -87,3 +87,34 @@ test("uses an existing group only when explicitly requested", () => {
   assert.ok(out.rules.includes("DOMAIN-SUFFIX,chatgpt.com,Sample"));
   assert.equal(out.rules.at(-1), "MATCH,Sample");
 });
+
+const optIn = source.replace("const failover = []", 'const failover = ["Auto", "Fast", "Spare"]');
+const nodes = [{name: "Fast", server: "example.org"}, {name: "Spare", server: "example.org"}];
+const auto = {name: "Auto", type: "url-test", proxies: ["Spare", "Fast"],
+              url: "https://example.org/check", tolerance: 15, "expected-status": "204"};
+const select = {name: "Sample", type: "select", proxies: ["Auto", "Spare", "Fast"]};
+const pair = {...minimal, proxies: nodes, "proxy-groups": [select, auto]};
+
+test("fallback is opt-in, ordered, independent of TLS and idempotent", () => {
+  const original = JSON.stringify(pair);
+  assert.deepEqual(run(pair)["proxy-groups"], [select, auto]);
+  const script = optIn.replace("repairTLS = true", "repairTLS = false");
+  const out = run(pair, script);
+  assert.deepEqual(run(out, script), out);
+  assert.deepEqual(out["proxy-groups"], [select, {name:"Auto", type:"fallback",
+    proxies:["Fast","Spare"], url:auto.url, "expected-status":"204", lazy:false, interval:6, timeout:4000}]);
+  assert.equal(JSON.stringify(pair), original);
+  assert.deepEqual(out.proxies, nodes);
+});
+
+test("refuses mixed servers, hidden members, duplicate or ambiguous selections", () => {
+  for (const patch of [{type:"select"}, {url:""}, {use:["Feed"]}, {"include-all":true},
+      {filter:"Spare"}, {proxies:["Fast","Spare","Third"]}, {proxies:["Fast","Fast"]}]) {
+    assert.throws(() => run({...pair, "proxy-groups":[{...auto, ...patch}]}, optIn), /01 Link/);
+  }
+  for (const proxies of [[nodes[0]], [...nodes, nodes[1]], [nodes[0], {...nodes[1], server:"elsewhere"}],
+      [nodes[0], {...nodes[1], "dialer-proxy":"Elsewhere"}]]) {
+    assert.throws(() => run({...pair, proxies}, optIn), /01 Link/);
+  }
+  assert.throws(() => run(pair, optIn.replace('"Fast", "Spare"', '"Fast", "Fast"')), /01 Link/);
+});

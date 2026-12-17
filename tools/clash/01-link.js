@@ -4,8 +4,38 @@
 function apply01Link(config) {
   const repairTLS = true;
   const group = "";
+  // 选填。按顺序填现有自动组名、主节点名、备用节点名。只支持同一服务器的两个内联节点。
+  const failover = [];
   if (!config || !Array.isArray(config.rules) || !config.rules.length) {
     throw new Error("01 Link 需要一份已有分流规则的完整订阅");
+  }
+  if (!Array.isArray(failover)) throw new Error("01 Link 接管参数应为列表");
+  if (failover.length) {
+    const [name, primary, backup] = failover;
+    const groups = config["proxy-groups"] || [];
+    const proxies = config.proxies || [];
+    const matches = groups.filter(g => g.name === name);
+    const auto = matches[0];
+    const pair = [primary, backup].map(n => proxies.filter(p => p.name === n));
+    if (failover.length !== 3 || new Set(failover).size !== 3 ||
+        !failover.every(n => typeof n === "string" && n.trim()) ||
+        matches.length !== 1 || !["url-test", "fallback"].includes(auto.type) ||
+        !Array.isArray(auto.proxies) || auto.proxies.length !== 2 ||
+        ![primary, backup].every(n => auto.proxies.includes(n)) ||
+        auto.use || auto["include-all"] || auto["include-all-proxies"] ||
+        auto["include-all-providers"] || auto.filter || auto["exclude-filter"] ||
+        auto["exclude-type"] || !auto.url || !pair.every(nodes => nodes.length === 1) ||
+        !pair[0][0].server || pair[0][0].server !== pair[1][0].server ||
+        pair.some(nodes => nodes[0]["dialer-proxy"])) {
+      throw new Error("01 Link 需要带探测地址的双节点自动组，两个节点须使用相同服务器地址");
+    }
+    const nextGroup = Object.assign({}, auto, {
+      type: "fallback", proxies: [primary, backup], interval: 6, timeout: 4000, lazy: false
+    });
+    delete nextGroup.tolerance;
+    config = Object.assign({}, config, {
+      "proxy-groups": groups.map(g => g === auto ? nextGroup : g)
+    });
   }
   const first = ["DOMAIN-SUFFIX,fzu.edu.cn,DIRECT"];
   if (group) {

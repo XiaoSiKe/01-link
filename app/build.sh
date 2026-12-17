@@ -14,8 +14,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>零一畅联</string>
 <key>CFBundleDisplayName</key><string>零一畅联</string>
 <key>CFBundleIdentifier</key><string>io.github.xiaosike.01-link</string>
-<key>CFBundleVersion</key><string>110</string>
-<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleVersion</key><string>120</string>
+<key>CFBundleShortVersionString</key><string>1.2.0</string>
 <key>CFBundleExecutable</key><string>Link</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>Link.icns</string>

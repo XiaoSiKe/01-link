@@ -77,6 +77,25 @@ struct MacTests {
             voice.add(message[...], from: "2026-01-01T14:10:00", to: "2026-01-01T14:25:00")
         }
         precondition(voice.closed == 1 && voice.failures == 1)
+        let prefix = "2026-01-01T14:12:00Z info [electron-message-handler] "
+        for detail in ["dictation.startup stage=recording_started", "dictation.startup stage=first_audio",
+                       "dictation.startup stage=stop_requested", "dictation.startup stage=recording_started_extra",
+                       "sa_server_request_failed routePattern=/pages/workspace-recents ERR_CONNECTION_CLOSED PRIVATE",
+                       "sa_server_request_failed routePattern=/analytics/workspace_user ERR_CONNECTION_CLOSED"] {
+            voice.add((prefix + detail)[...], from: "2026-01-01T14:10:00", to: "2026-01-01T14:25:00")
+        }
+        precondition(voice.starts == 1 && voice.stops == 1 && voice.audio == 1)
+        precondition(voice.workspace == 1 && voice.workspaceClosed == 1 && !voice.text.contains("PRIVATE"))
+        var attempts = Voice.Summary()
+        for detail in ["A stage=first_audio", "A stage=recording_started", "A stage=stop_requested",
+                       "B stage=completed"] {
+            attempts.add((prefix + "dictation.startup attemptId=" + detail)[...],
+                         from: "2026-01-01T14:10:00", to: "2026-01-01T14:25:00")
+        }
+        precondition(attempts.complete == 0)
+        attempts.add((prefix + "dictation.startup attemptId=A stage=completed")[...],
+                     from: "2026-01-01T14:10:00", to: "2026-01-01T14:25:00")
+        precondition(attempts.complete == 1)
         let good = Check.Result(port: 7897, campus: true, web: true, realtime: true,
                                 domain: true, ipv6: false, state: initial, effective: wifi.blank, occupied: false)
         precondition(good.canRepair && !good.configured)

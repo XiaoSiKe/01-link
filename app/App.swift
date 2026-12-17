@@ -110,13 +110,13 @@ struct Dashboard: View {
         } message: {
             Text("会为当前 Wi-Fi 服务设置自动代理，指定网站优先经过本机 Clash。换 Wi-Fi 后仍可能生效，代理不可用时允许直连。不会更换节点。你可以随时撤销。")
         }
-        .alert("检查最近 15 分钟的听写记录？", isPresented: $showVoice) {
+        .alert("检查听写和工作空间记录？", isPresented: $showVoice) {
             Button("取消", role: .cancel) {}
             Button("本机检查") { start(.voice) }
         } message: {
-            Text("仅在本机统计 Codex 桌面端的录音和失败次数，不读取音频，不上传日志。ChatGPT 用户请在输入框试说一句。")
+            Text("在本机统计最近 15 分钟的 Codex 录音、听写失败和工作空间最近列表加载失败次数。不读取音频，不上传日志。")
         }
-        .alert("Codex 听写 · 最近 15 分钟", isPresented: Binding(get: { voice != nil },
+        .alert("听写和工作空间 · 最近 15 分钟", isPresented: Binding(get: { voice != nil },
                                                             set: { if !$0 { voice = nil } })) {
             Button("知道了") { voice = nil }
         } message: { Text(voice ?? "") }

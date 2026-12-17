@@ -2,26 +2,67 @@ import Foundation
 
 enum Voice {
     struct Summary {
-        var starts = 0, failures = 0, closed = 0
+        var starts = 0, audio = 0, stops = 0, failures = 0, closed = 0
+        var workspace = 0, workspaceClosed = 0, stageFailures = 0
+        private var attempts: [String: Set<String>] = [:]
+        private let required: Set<String> = ["first_audio", "recording_started", "stop_requested", "completed"]
+        var complete: Int {
+            attempts.values.filter {
+                required.isSubset(of: $0) && $0.isDisjoint(with: ["cancelled", "failed"])
+            }.count
+        }
 
         mutating func add(_ line: Substring, from start: String, to end: String) {
-            guard line.count >= 24, line[line.index(line.startIndex, offsetBy: 23)] == "Z" else { return }
-            let time = line.prefix(19)
-            guard time >= start, time <= end, let marker = line.range(of: " [electron-message-handler] ") else { return }
+            guard let marker = line.range(of: " [electron-message-handler] ") else { return }
+            let prefix = String(line[..<marker.lowerBound])
+            guard prefix.range(of: #"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z \w+$"#,
+                               options: .regularExpression) != nil else { return }
+            let time = prefix.prefix(19)
+            guard time >= start, time <= end else { return }
             let event = line[marker.upperBound...]
-            if event.hasPrefix("dictation.startup "), event.contains("stage=recording_started") {
-                starts += 1
+            if event.hasPrefix("dictation.startup ") {
+                let fields = event.split(separator: " ")
+                if fields.contains("stage=recording_started") { starts += 1 }
+                if fields.contains("stage=first_audio") { audio += 1 }
+                if fields.contains("stage=stop_requested") { stops += 1 }
+                if fields.contains("stage=failed") { stageFailures += 1 }
+                guard let field = fields.first(where: { $0.hasPrefix("attemptId=") }),
+                      let stage = fields.first(where: { $0.hasPrefix("stage=") }) else { return }
+                let key = String(field.dropFirst(10)), name = String(stage.dropFirst(6))
+                if !["", "null", "undefined", "-"].contains(key),
+                   required.contains(name) || ["failed", "cancelled"].contains(name) {
+                    attempts[key, default: []].insert(name)
+                }
             } else if event.hasPrefix("[Composer] dictation failed ") {
                 failures += 1
                 if event.contains("ERR_CONNECTION_CLOSED") { closed += 1 }
+            } else if event.hasPrefix("sa_server_request_failed "),
+                      event.split(separator: " ").contains("routePattern=/pages/workspace-recents") {
+                workspace += 1
+                if event.contains("ERR_CONNECTION_CLOSED") { workspaceClosed += 1 }
             }
         }
 
         var text: String {
-            if closed > 0 { return "有 \(closed) 次听写遇到连接关闭。请检测网络，再试一句短句。" }
-            if failures > 0 { return "有 \(failures) 次听写失败。请核对应用提示和麦克风权限。" }
-            if starts > 0 { return "录音启动 \(starts) 次，未见听写失败记录。请确认文字是否出现。" }
-            return "没找到近期记录。请在 Codex 里试说一句，停下后看输入框有没有文字。"
+            var lines = ["听写 · 启动 \(starts)，收到音频 \(audio)，请求停止 \(stops)。"]
+            if failures > 0 {
+                lines.append("失败 \(failures) 次，其中连接关闭 \(closed) 次。")
+            } else if stageFailures > 0 {
+                lines.append("录音流程有失败记录，请重试并核对输入框。")
+            } else if complete == 0 {
+                lines.append("录音记录不完整，请试说一句并停止。")
+            } else {
+                lines.append("同次录音流程完整 \(complete) 次，请确认输入框有可编辑文字。")
+            }
+            if workspace > 0 {
+                lines.append("工作空间 · 最近列表加载失败 \(workspace) 次，其中连接关闭 \(workspaceClosed) 次。")
+            } else {
+                lines.append("工作空间 · 未见最近列表失败记录，请实际刷新确认。")
+            }
+            if closed > 0 || workspaceClosed > 0 {
+                lines.append("请先检测连接，再分别重试。")
+            }
+            return lines.joined(separator: "\n")
         }
     }
 

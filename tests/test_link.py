@@ -174,8 +174,29 @@ class Dictation(unittest.TestCase):
 
     def test_microphone_only_is_not_success(self):
         code, output = self.run_logs([self.event("dictation.startup stage=recording_started", 1)])
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 2)
         self.assertIn("可编辑文字", output)
+
+    def test_voice_stages_and_workspace_routes(self):
+        events = [self.event("dictation.startup attemptId=PRIVATE stage=" + stage, 2)
+                  for stage in ("recording_started", "first_audio", "stop_requested", "completed")]
+        events.append(self.event("sa_server_request_failed routePattern=/analytics/workspace_user", 2))
+        self.assertEqual(self.run_logs(events)[0], 0)
+        failure = "sa_server_request_failed ERR_CONNECTION_CLOSED routePattern=/pages/workspace-recents PRIVATE"
+        code, output = self.run_logs(events + [self.event(failure, 1), self.event(failure, 20)])
+        self.assertEqual(code, 1)
+        self.assertIn("工作空间最近列表加载失败  1", output)
+        self.assertIn("其中工作空间连接关闭  1", output)
+        self.assertIn("其他请求连接关闭  0", output)
+        self.assertNotIn("PRIVATE", output)
+
+    def test_never_join_unrelated_or_cancelled_attempts(self):
+        partial = [self.event("dictation.startup attemptId=A stage=" + stage, 1)
+                   for stage in ("recording_started", "first_audio", "stop_requested")]
+        for suffix in ["attemptId=B stage=completed", "attemptId=A stage=cancelled", "stage=completed"]:
+            self.assertEqual(self.run_logs(partial + [self.event("dictation.startup " + suffix, 1)])[0], 2)
+        self.assertEqual(self.run_logs(partial + [
+            self.event("dictation.startup attemptId=A stage=failed", 1)])[0], 1)
 
     def test_other_failure(self):
         code, output = self.run_logs([self.event("[Composer] dictation failed reason=unknown", 1)])

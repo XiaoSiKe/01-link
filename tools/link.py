@@ -300,7 +300,7 @@ def main(argv=None):
     diag = sub.add_parser("check", help="对照 TUN、代理、IPv6 和校园直连")
     diag.add_argument("--hold", type=int, choices=range(10, 301, 10), default=0,
                       metavar="秒", help="改为连接复用测试，10 至 300 秒，10 的倍数")
-    voice = sub.add_parser("voice", help="离线统计本机 Codex 桌面端听写事件")
+    voice = sub.add_parser("voice", help="离线统计 Codex 听写事件和工作空间最近列表失败")
     voice.add_argument("--minutes", type=bounded(1, 1440), default=15)
     pac = sub.add_parser("pac", help="输出 PAC 地址，可用管道复制到剪贴板")
     pac.add_argument("--port", type=bounded(1, 65535), help="本机混合端口，默认读取内核")
