@@ -42,7 +42,7 @@ struct Dashboard: View {
     private let blue = Color(red: 0.10, green: 0.38, blue: 0.90)
 
     enum Action: String {
-        case check = "正在检测连接…", fix = "正在修复并复测…", undo = "正在恢复设置…", voice = "正在检查听写…"
+        case check = "正在检测连接…", recommend = "正在判断修复方式…", fix = "正在修复并复测…", undo = "正在恢复设置…", voice = "正在检查听写…"
     }
 
     private var busy: Bool { operation != nil }
@@ -60,6 +60,11 @@ struct Dashboard: View {
                     Text("01 Link  ·  福大校园网助手").foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button {
+                    Floating.shared.open { if !busy { start(.recommend) } }
+                } label: {
+                    Label("实时分流",systemImage:"arrow.triangle.branch")
+                }.help("查看每个应用的直连、代理线路及实时速率")
                 if busy {
                     ProgressView().controlSize(.small)
                 } else if !lastCheck.isEmpty {
@@ -104,6 +109,7 @@ struct Dashboard: View {
         .padding(.horizontal, 26).padding(.top, 24).padding(.bottom, 22).frame(width: 530)
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { if report == nil && !busy { start(.check) } }
+        .onDisappear { Floating.shared.close() }
         .alert("为 ChatGPT 和 Codex 开启专用连接？", isPresented: $asking) {
             Button("取消", role: .cancel) {}
             Button("开启并复测") { start(.fix) }
@@ -160,7 +166,12 @@ struct Dashboard: View {
                     try await Task.detached { try Repair.live().undo() }.value
                     notice = "已恢复修复前的 Wi-Fi 自动代理设置。"
                 }
-                report = try await Check.run()
+                let latest = try await Check.run()
+                report = latest
+                if action == .recommend && latest.canRepair && latest.campus &&
+                   (latest.domain == false || latest.ipv6 == false || latest.effective?.port != nil) {
+                    asking = true
+                }
                 lastCheck = Date().formatted(date: .omitted, time: .shortened)
             } catch let issue as Notice {
                 notice = issue.message

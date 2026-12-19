@@ -3,11 +3,29 @@
 // 默认沿用订阅分流。仅在确实误走直连时填写自己已有的代理组名。
 function apply01Link(config) {
   const repairTLS = true;
+  // 选填。只在原有 fake-ip 黑名单上追加微信域名，不改变已有分流规则。
+  const wechatRealIP = false;
   const group = "";
   // 选填。按顺序填现有自动组名、主节点名、备用节点名。只支持同一服务器的两个内联节点。
   const failover = [];
   if (!config || !Array.isArray(config.rules) || !config.rules.length) {
     throw new Error("01 Link 需要一份已有分流规则的完整订阅");
+  }
+  if (wechatRealIP) {
+    const dns = config.dns;
+    if (!dns || dns.enable === false || dns["enhanced-mode"] !== "fake-ip" ||
+        ![undefined, "blacklist"].includes(dns["fake-ip-filter-mode"]) ||
+        !Array.isArray(dns["fake-ip-filter"])) {
+      throw new Error("01 Link 微信例外需要已配置的 fake-ip 黑名单，请保留现有 DNS 设置");
+    }
+    const filters = new Set(dns["fake-ip-filter"]);
+    for (const suffix of ["+.weixin.qq.com", "+.wxqcloud.qq.com", "+.wx.qq.com", "+.weixin.com",
+                          "+.wxapp.tc.qq.com", "+.mmbiz.qpic.cn", "+.wx.qpic.cn"]) {
+      filters.add(suffix);
+    }
+    config = Object.assign({}, config, {
+      dns: Object.assign({}, dns, {"fake-ip-filter": [...filters]})
+    });
   }
   if (!Array.isArray(failover)) throw new Error("01 Link 接管参数应为列表");
   if (failover.length) {

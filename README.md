@@ -4,12 +4,22 @@
 
 <p align="center">在福州大学连上校园网后，ChatGPT 打不开新对话、Codex 回复到一半停了，或者说完话没有文字？<br>打开零一畅联，看看是哪一步出了问题。</p>
 
-<p align="center"><strong><a href="https://github.com/XiaoSiKe/01-link/releases/latest/download/01-Link-macOS.zip">下载 Mac 版（约 1 MB）</a></strong> · <a href="#怎么用">怎么用</a> · <a href="#常见问题">常见问题</a></p>
+<p align="center"><strong><a href="https://github.com/XiaoSiKe/01-link/releases/latest/download/01-Link-macOS.zip">下载 Mac 稳定版</a></strong> · <a href="#实时分流">实时分流</a> · <a href="#怎么用">怎么用</a> · <a href="#常见问题">常见问题</a></p>
 
 > [!IMPORTANT]
 > 适合已经在 Mac 上使用 **Clash Verge Rev**、有自己可用线路的同学。支持 macOS 13 及以上，苹果芯片和 Intel 用同一个包。无需安装 Python，也不用输入命令。
 >
 > 零一畅联不提供线路或账号。目前没有 Windows、手机或平板版本。
+
+## 实时分流
+
+想知道微信发图时走哪条线路？点击主窗口的「实时分流」，筛选「直连」或「代理」，再点应用名查看每条线路的上传量和峰值。一个浏览器可能同时连接多个网站，面板会按实际线路分行显示。
+
+- 右上角的减号把面板收成可拖动的小图标。点图标重新展开。
+- 点铃铛开启本次会话的网络监测。每分钟检查福大和 ChatGPT 的公开路径，连续两次发现相同问题才提醒。点「诊断与修复」回到主窗口，写入 Wi-Fi 设置前会再次确认。
+- 面板只显示 Clash 能识别的连接。近期上传量按采样估算，可能漏掉短连接。面板不会保存访问记录，分享截图前仍请遮住应用和节点名称。
+
+**版本说明**　实时分流已加入主分支，v1.2.0 下载包尚未包含。要使用新面板，可[下载源码](https://github.com/XiaoSiKe/01-link/archive/refs/heads/main.zip)，在装有 Swift 6 的 Mac 上进入源码根目录，运行 `bash app/build.sh`，解压生成的 `dist/01-Link-macOS.zip`。另见[微信解析选项](docs/guide.md#微信解析选项)。
 
 ## 怎么用
 

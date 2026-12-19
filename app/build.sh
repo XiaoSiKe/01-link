@@ -14,8 +14,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>零一畅联</string>
 <key>CFBundleDisplayName</key><string>零一畅联</string>
 <key>CFBundleIdentifier</key><string>io.github.xiaosike.01-link</string>
-<key>CFBundleVersion</key><string>120</string>
-<key>CFBundleShortVersionString</key><string>1.2.0</string>
+<key>CFBundleVersion</key><string>130</string>
+<key>CFBundleShortVersionString</key><string>1.3.0</string>
 <key>CFBundleExecutable</key><string>Link</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>Link.icns</string>
@@ -31,7 +31,7 @@ swiftc -parse-as-library app/Icon.swift -o "$tmp/icon"
 iconutil -c icns "$tmp/Link.iconset" -o "$app/Contents/Resources/Link.icns"
 for arch in arm64 x86_64; do
     swiftc -swift-version 6 -O -whole-module-optimization -target "$arch-apple-macos13.0" \
-        app/{App,Settings,Check,Voice}.swift -o "$tmp/$arch"
+        app/{App,Settings,Check,Voice,Flows,Floating}.swift -o "$tmp/$arch"
 done
 lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$app/Contents/MacOS/Link"
 strip -x "$app/Contents/MacOS/Link"
